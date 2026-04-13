@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B4L3 TED Talks 互動測驗</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        #quiz-container { background: white; padding: 40px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 650px; text-align: center; }
+        .hidden { display: none; }
+        .option { display: block; width: 100%; padding: 15px; margin: 12px 0; border: 2px solid #e2e8f0; border-radius: 10px; cursor: pointer; transition: all 0.2s; background: #fff; font-size: 16px; text-align: left; }
+        .option:hover { background: #edf2ff; border-color: #4f46e5; transform: translateY(-2px); }
+        #timer { font-size: 24px; color: #ef4444; font-weight: bold; margin-bottom: 15px; }
+        #progress { font-size: 14px; color: #64748b; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; }
+        input[type="text"] { padding: 12px; width: 85%; margin-bottom: 15px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px; }
+        button.start-btn { padding: 12px 30px; background: #4f46e5; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 18px; font-weight: bold; transition: background 0.3s; }
+        button.start-btn:hover { background: #4338ca; }
+        h1 { color: #1e293b; margin-bottom: 20px; }
+        #question-text { color: #334155; margin-bottom: 25px; line-height: 1.5; }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div id="start-screen">
+        <h1>B4L3 TED Talks 單字文法測驗</h1>
+        <p>測驗包含單字配對、同義字及課文文法</p>
+        <input type="text" id="seat" placeholder="輸入座號 (例: 05)"><br>
+        <input type="text" id="name" placeholder="輸入學生姓名"><br><br>
+        <button class="start-btn" onclick="startQuiz()">開始測驗</button>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+        <div id="progress">Question <span id="current-q">1</span> of 40</div>
+        <div id="timer">剩餘時間: 30s</div>
+        <h2 id="question-text">載入題目中...</h2>
+        <div id="options-container"></div>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <h1>測驗結束</h1>
+        <div id="user-display" style="font-size: 18px; color: #64748b; margin-bottom: 20px;"></div>
+        <div id="score-text" style="font-size: 48px; font-weight: 800; color: #4f46e5; margin-bottom: 20px;"></div>
+        <p id="grade-comment" style="margin-bottom: 30px;"></p>
+        <button class="start-btn" onclick="location.reload()">重新測驗</button>
+    </div>
+</div>
+
+<script>
+    // 40 題測驗資料
+    const questions = [
+        {"q": "單字配對：下列哪一個單字代表「教育」？", "a": ["Educate", "Entertainment", "Establish", "Exhibition"], "c": 0},
+        {"q": "單字配對：下列哪一個單字代表「非營利的」？", "a": ["Profit", "Nonprofit", "Nonverbal", "Nonstop"], "c": 1},
+        {"q": "同義字替換：'stand for' 可以替換為哪一個字？", "a": ["Replace", "Represent", "Remind", "Research"], "c": 1},
+        {"q": "單字配對：下列哪一個單字代表「基金會」？", "a": ["Foundation", "Formation", "Fountain", "Function"], "c": 0},
+        {"q": "文法判斷：當先行詞是獨一無二的名詞（如：TED）時，關代前面要有？", "a": ["句號", "逗號", "冒號", "不加符號"], "c": 1},
+        {"q": "單字配對：下列哪一個單字代表「口號」？", "a": ["Signal", "Slogan", "Sentence", "Summary"], "c": 1},
+        {"q": "單字配對：下列哪一個單字代表「會議」？", "a": ["Conversation", "Conference", "Conclusion", "Confidence"], "c": 1},
+        {"q": "動詞三態：'hold'（舉辦）的過去分詞為何？", "a": ["holded", "held", "holden", "hald"], "c": 1},
+        {"q": "單字配對：下列哪一個單字代表「愈來愈...」？", "a": ["Increase", "Increasingly", "Increased", "Increasing"], "c": 1},
+        {"q": "單字配對：下列哪一個單字代表「廣泛的」？", "a": ["Broad", "Board", "Bright", "Brave"], "c": 0},
+        {"q": "單字配對：下列哪一個單字代表「範圍」？", "a": ["Rank", "Range", "Rate", "Rare"], "c": 1},
+        {"q": "單字配對：下列哪一個單字代表「領域」？", "a": ["Farm", "Field", "Flood", "Flow"], "c": 1},
+        {"q": "單字配對：下列哪一個單字代表「醫學」？", "a": ["Mechanic", "Memory", "Medicine", "Medium"], "c": 2},
+        {"q": "文法應用：'not... until...' 翻譯為何？", "a": ["直到...才", "雖然...但是", "不僅...而且", "一...就"], "c": 0},
+        {"q": "單字配對：下列哪一個單字代表「上傳」？", "a": ["Download", "Upload", "Update", "Upgrade"], "c": 1},
+        {"q": "片語配對：下列哪一個片語代表「免費」？", "a": ["For free", "For fun", "For sure", "For sale"], "c": 0},
+        {"q": "同義字替換：'At present' 等於下列哪一個字？", "a": ["Currently", "Usually", "Rarely", "Finally"], "c": 0},
+        {"q": "單字配對：下列哪一個單字代表「傳播」？", "a": ["Spring", "Spread", "Speed", "Space"], "c": 1},
+        {"q": "同義字替換：'Numerous' 等於下列哪一個字？", "a": ["Few", "Many", "Little", "Single"], "c": 1},
+        {"q": "單字配對：下列哪一個單字代表「名人」？", "a": ["Celebrity", "Celebration", "Century", "Central"], "c": 0},
+        {"q": "單字配對：下列哪一個單字代表「呈現/展示」？", "a": ["Prevent", "Present", "Promise", "Protect"], "c": 1},
+        {"q": "單字配對：下列哪一個單字代表「革命」？", "a": ["Resolution", "Revolution", "Regulation", "Reaction"], "c": 1},
+        {"q": "單字配對：下列哪一個單字代表「著迷」？", "a": ["Fascination", "Fashion", "Fiction", "Fraction"], "c": 0},
+        {"q": "單字配對：「科幻小說」的英文是？", "a": ["Science fiction", "Science function", "Science friction", "Science fashion"], "c": 0},
+        {"q": "單字配對：下列哪一個單字代表「最終」？", "a": ["Actually", "Eventually", "Normally", "Probably"], "c": 1},
+        {"q": "單字配對：下列哪一個單字代表「賣座電影」？", "a": ["Best-seller", "Blockbuster", "Box office", "Breakthrough"], "c": 1},
+        {"q": "單字配對：下列哪一個單字代表「共同創辦人」？", "a": ["Co-worker", "Co-founder", "Company", "Creator"], "c": 1},
+        {"q": "單字配對：下列哪一個單字代表「監控」？", "a": ["Mentor", "Monitor", "Mirror", "Major"], "c": 1},
+        {"q": "單字配對：下列哪一個單字代表「致命的」？", "a": ["Deadly", "Deathly", "Daily", "Deeply"], "c": 0},
+        {"q": "單字配對：下列哪一個單字代表「啟發」？", "a": ["Improve", "Inspire", "Include", "Instead"], "c": 1},
+        {"q": "片語配對：'stand on the shoulders of a giant' 意指？", "a": ["站在巨人的肩膀上", "與巨人共舞", "打敗巨人", "在前人基礎上看更遠"], "c": 0},
+        {"q": "片語配對：'broaden your horizons' 意指？", "a": ["拓展視野", "環遊世界", "保護環境", "提升視力"], "c": 0},
+        {"q": "片語配對：'get to' + VR 意指？", "a": ["開始", "有機會/可以", "必須", "停止"], "c": 1},
+        {"q": "文法應用：'Some... Others... _____ others' 表示還有一些？", "a": ["Still", "Each", "Every", "Very"], "c": 0},
+        {"q": "文法判斷：suggest 引導的子句，受詞動詞應使用？", "a": ["過去式", "原形動詞", "V-ing", "不定詞"], "c": 1},
+        {"q": "文法實作：'Gates suggested that the government ____ more.'", "a": ["does", "did", "do", "doing"], "c": 2},
+        {"q": "單字配對：下列哪一個單字代表「挑選」？", "a": ["Choice", "Choose", "Check", "Change"], "c": 1},
+        {"q": "單字配對：下列哪一個單字代表「準備」？", "a": ["Provide", "Prepare", "Prevent", "Protect"], "c": 1},
+        {"q": "單字配對：下列哪一個單字代表「建立」？", "a": ["Establish", "Estimate", "Educate", "Effect"], "c": 0},
+        {"q": "文法應用：'not... until' 用法中，直到 2007 年才建立應寫為？", "a": ["not until 2007", "not after 2007", "no untill 2007", "untill no 2007"], "c": 0}
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+    let timeLeft = 30;
+    let timer;
+
+    function startQuiz() {
+        const seat = document.getElementById('seat').value;
+        const name = document.getElementById('name').value;
+        if (!seat || !name) return alert('請完整填寫座號與姓名喔！');
+        
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        if (currentIdx >= questions.length) return showResults();
+        
+        clearInterval(timer);
+        timeLeft = 30;
+        document.getElementById('timer').innerText = `剩餘時間: ${timeLeft}s`;
+        
+        const q = questions[currentIdx];
+        document.getElementById('current-q').innerText = currentIdx + 1;
+        document.getElementById('question-text').innerText = q.q;
+        
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        q.a.forEach((text, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'option';
+            btn.innerText = text;
+            btn.onclick = () => selectOption(i);
+            container.appendChild(btn);
+        });
+
+        timer = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer').innerText = `剩餘時間: ${timeLeft}s`;
+            if (timeLeft <= 0) selectOption(-1);
+        }, 1000);
+    }
+
+    function selectOption(idx) {
+        clearInterval(timer);
+        if (idx === questions[currentIdx].c) score++;
+        currentIdx++;
+        showQuestion();
+    }
+
+    function showResults() {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        
+        const seat = document.getElementById('seat').value;
+        const name = document.getElementById('name').value;
+        const finalScore = score * 2.5;
+        
+        document.getElementById('user-display').innerText = `學生：${name} (${seat}號)`;
+        document.getElementById('score-text').innerText = `${finalScore} 分`;
+        
+        let comment = "繼續努力！";
+        if (finalScore >= 90) comment = "太棒了！你是 TED 專家！";
+        else if (finalScore >= 70) comment = "做得好，對單字與文法掌握得很不錯！";
+        document.getElementById('grade-comment').innerText = comment;
+    }
+</script>
+
+</body>
+</html>
